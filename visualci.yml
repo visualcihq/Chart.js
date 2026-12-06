@@ -1,0 +1,5 @@
+# VisualCI: https://visualci.com
+gallery:
+  groups:
+    - name: Chart.js fixtures
+      include: ["chromium/**"]

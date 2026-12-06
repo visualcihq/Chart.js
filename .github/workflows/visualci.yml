@@ -1,0 +1,41 @@
+name: VisualCI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium firefox
+      # Render every image fixture in each browser. With the reference PNGs
+      # removed (in this checkout only), update mode writes all 671 of them.
+      - name: Render the image fixtures
+        run: |
+          for browser in chromium firefox; do
+            find test/fixtures -name '*.png' -delete
+            FIXTURES_BROWSER=$browser UPDATE_FIXTURES=1 pnpm exec vitest run --project $browser --browser.headless test/specs/fixtures.spec.js
+            mkdir -p visualci-out/$browser
+            (cd test/fixtures && find . -name '*.png' -not -name '*animation*' -exec cp --parents {} ../../visualci-out/$browser/ \;)
+          done
+          find visualci-out -name '*.png' | wc -l
+      - uses: DocSpring/visualci/clients/github-action@v0.2.33
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci-out

@@ -6,7 +6,8 @@ import {defineConfig} from 'vitest/config';
 import {browserProvider, commonjsFixtures, viewport} from './test/vitest.shared.js';
 
 // `pnpm run fixtures:update`: write the reference images that are missing or
-// differ, rendered by Chromium. Without the command a fixture never writes.
+// differ, rendered by Chromium (or the browser named in FIXTURES_BROWSER).
+// Without the command a fixture never writes.
 const updating = process.env.UPDATE_FIXTURES === '1';
 
 // Specs are named `*.spec.js`. A `*.tests.js` file is a Jasmine spec from
@@ -106,7 +107,7 @@ export default defineConfig({
             enabled: true,
             // Named, so that `--project chromium` selects one browser.
             instances: updating
-              ? [{browser: 'chromium', name: 'chromium'}]
+              ? [{browser: process.env.FIXTURES_BROWSER || 'chromium', name: process.env.FIXTURES_BROWSER || 'chromium'}]
               : [{browser: 'chromium', name: 'chromium'}, {browser: 'firefox', name: 'firefox'}],
             commands: updating ? {saveFixtureImage: createSaveFixtureImage()} : {},
             provider: browserProvider,
